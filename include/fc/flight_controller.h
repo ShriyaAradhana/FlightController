@@ -7,7 +7,7 @@
 namespace fc {
 // where am i/is it armed/diff the target/how much torque/mixer tells motors.
 struct PilotCommand {
-    EulerAngles targetAngles{};
+    EulerAngles targetAngles{};// angle pilot wants drone to reach 
     double yawRate = 0.0;
 
     // Total thrust of all four motors, 1.1 kg * 9.81 = 10.8 N.
@@ -18,12 +18,12 @@ struct PilotCommand {
 };
 
 enum class FlightState { Disarmed, Armed, Failsafe };
-
+// Cascaded PID Control Loop 
 //  Guessed numbers. Tune in sim @aradhana.
 struct ControllerParams {
     // OUTER loop: (rad/s of target rate) per (rad of angle error).
-    double kpAngle = 4.0;
-    double maxAngularRate = 3.0;
+    double kpAngle = 4.0; // kpangle is the proportional gain for the angle error. (how quickly to rotate) example. if angle error is 6 degrees, then rate of rotation is 6 * 4 = 24 degrees per second 
+    double maxAngularRate = 3.0; // limit how much the outer loop can execute
 
     // INNER loop gains. rate PIDs.
     PIDGains rollRateGains{.kp = 0.22, .ki = 0.11, .kd = 0.0,
@@ -36,16 +36,16 @@ struct ControllerParams {
                             .maxOutput = 0.15, .maxIntegral = 5.0,
                             .dFilterTimeConst = 0.0};
 
-    double maxArmThrust = 0.5;
-    double maxArmTilt = 0.2;
-    double failsafeTilt = 1.0;
+    double maxArmThrust = 0.5; // safety thresholds to not jump when already high
+    double maxArmTilt = 0.2;// meant to arm when drone is fairly level
+    double failsafeTilt = 1.0;// unsafe tilt after operation has started
 
     MixerParams mixer{};
     EstimatorParams estimator{};
 };
 
 
-class FlightController {
+class FlightController {// coordinator - update function- takes imu data and gives motor output. reset and status functions (has angle estimator, PIDs, mixre flight state)  
 public:
     explicit FlightController(ControllerParams params = {});
 
