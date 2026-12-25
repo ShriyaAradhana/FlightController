@@ -22,6 +22,7 @@ enum class FlightState { Disarmed, Armed, Failsafe };
 //  Guessed numbers. Tune in sim @aradhana.
 struct ControllerParams {
     // OUTER loop: (rad/s of target rate) per (rad of angle error).
+    double maxDt = 0.010; //max accepted time step in seconds. 
     double kpAngle = 4.0;
     double maxAngularRate = 3.0;
 

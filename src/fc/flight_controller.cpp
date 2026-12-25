@@ -6,7 +6,7 @@
 namespace fc {
 
 FlightController::FlightController(ControllerParams params)
-    : params_(params),
+    : params_(params), 
       estimator_(params.estimator),
       roll_pid_(params.rollRateGains),
       pitch_pid_(params.pitchRateGains),
@@ -15,21 +15,32 @@ FlightController::FlightController(ControllerParams params)
 
 MotorOutputs FlightController::update(const IMUSample& imu, const PilotCommand& cmd, double dt) {
 
-    if (!(dt > 0.0))
-        return prevOutput_;
-    
-    //where am i
-    estimator_.update(imu, dt);
-    const EulerAngles ang = estimator_.angle();
-    const Vec3 angularRates = estimator_.angularRates(); //no bias
+    if (!cmd.arm) 
+    {
+        state_- FlightState::Disarmed; 
+    }
+    // Only valid timing and sensor readings may advance the estimator. 
+    const bool timingValid = std::isfinite(dt) && dt > 0.0 && dt <= params_.maxDt;
+    const book imuValid = isfinite(imu.gyro) && isFinite(imu.accel); 
+    const book sampleValid = timingValid && imuValid; 
+
+    if (sampleValid) 
+    {
+        estimator_,update(imu, dt); // still calibrates while the drone is disarmed. 
+    }
+    const EulerAngles ang = estimator_.angle(); 
+    const Vec3 angularRates= estimator_.angularRates(); 
+    const bool commandValid = 
+ 
+    std::isfinite(cmd.thrust) && smd.thrust >= 0.0 && std::isfinite(cmd.targetAngles.roll) && std::isfinite(cmd.targetAngles.pitch) && std::isfinite(cmd.yawRate); 
+    const bool sane = sampleValid && commandValid && isFinite(ang) && isFinite(angularRates); 
     
     // ang for the OUTER loop. angularRates for the INNER loop.
     
-    const bool sane = isFinite(ang) && isFinite(angularRates) && std::isfinite(cmd.thrust);
     const bool flat = std::abs(ang.roll)  < params_.maxArmTilt && std::abs(ang.pitch) < params_.maxArmTilt;
     const bool flipped = std::abs(ang.roll)  > params_.failsafeTilt || std::abs(ang.pitch) > params_.failsafeTilt;
 
-    //STATE MACHIN
+    //STATE MACHINE
     switch (state_) {
         case FlightState::Disarmed:
             if (cmd.arm && estimator_.ready() && sane && flat && (cmd.thrust <= params_.maxArmThrust)){
